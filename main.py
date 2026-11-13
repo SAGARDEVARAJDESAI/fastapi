@@ -1,11 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Body
 
 app=FastAPI()
+@app.get("/")
+def Print_name():
+    return{"This is my second code"}
 
-@app.get("/")#here / means root path and get means http method and @app.get("/") is a decorator.
-async def first():
-    return{"Hello World"}#this three line of code is path operation
-
-@app.get("/post")
-def post():
-    return {"something"}#this is another path operation
+@app.post("/post")
+def post_detail(payload:dict = Body(...)):
+    print(payload)
+    return{f"name:{payload['name']} college:{payload['college']}"}
