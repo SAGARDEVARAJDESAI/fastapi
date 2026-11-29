@@ -4,12 +4,12 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, utils
 from ..database import get_db
 
-router = APIRouter()
+router = APIRouter(tags=['User'])
 
 
 # CREATE USER
 @router.post("/", status_code=status.HTTP_201_CREATED,
-             response_model=schemas.UserOut)
+                response_model=schemas.UserOut)
 def create_user(user: schemas.UserCreate,
                 db: Session = Depends(get_db)):
 

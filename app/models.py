@@ -1,5 +1,7 @@
-from sqlalchemy import Integer, String, Boolean, DateTime, func
-from sqlalchemy.orm import Mapped, mapped_column
+# Purpose: Defines the tables and columns in your database using SQLAlchemy ORM.
+
+from sqlalchemy import Integer, String, Boolean, DateTime, func, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime
 from .database import Base
 
@@ -22,6 +24,8 @@ class Post(Base):
         server_default=func.now(),
         nullable=False
     )
+    owner_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    owner: Mapped["User"] = relationship("User", back_populates="posts")    
 
 #user model
 class User(Base):
@@ -48,3 +52,11 @@ class User(Base):
         server_default=func.now(),
         nullable=False
     )
+    posts: Mapped[list["Post"]] = relationship(back_populates="owner")
+
+
+
+class Votes(Base):
+    __tablename__="votes"
+    post_id:Mapped[int]=mapped_column(Integer,ForeignKey("public.Social Media.ID",ondelete="CASCADE"),primary_key=True)
+    user_id:Mapped[int]=mapped_column(Integer,ForeignKey("users.id",ondelete="CASCADE"),primary_key=True)

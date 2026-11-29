@@ -1,22 +1,14 @@
-from fastapi import FastAPI, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from sqlalchemy import select
+from fastapi import FastAPI
 
-from app.routers import auth
 from .database import engine, Base
-from . import models, schemas
-from .database import get_db
-from . import utils
-from .routers import users
-from .routers import users, posts
-from .routers import auth
+from . import models
+from .routers import auth, users, posts,votes
 
 app = FastAPI()
 
-Base.metadata.create_all(bind=engine)
+Base.metadata.create_all(bind=engine)#used to create the tables in the database
 
 app.include_router(users.router, prefix="/users")
 app.include_router(posts.router, prefix="/posts")
-app.include_router(auth.router, prefix="/auth")
-
-
+app.include_router(auth.router)
+app.include_router(votes.router)

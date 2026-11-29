@@ -1,18 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from typing import Optional
 
 from .. import models, schemas
 from ..database import get_db
+from ..oauth2 import get_current_user
 
-router = APIRouter()
+router = APIRouter(tags=['Post'])
 
 
 # GET ALL POSTS
 @router.get("/", response_model=list[schemas.PostOut])
-def get_posts(db: Session = Depends(get_db)):
-    statement = select(models.Post)
-    posts = db.scalars(statement).all()
+def get_posts(db: Session = Depends(get_db),current_user: models.User = Depends(get_current_user),limit:int =10,skip:int=0,search:Optional[str]=""):
+    statement = (select(models.Post).where(models.Post.owner_id == current_user.id).limit(limit).offset(skip).filter(models.Post.title.contains(search)))
+    
+    posts = db.scalars(statement).all()#using scalars to get a list of Post objects from the result of the select statement
     return posts
 
 
@@ -22,8 +25,12 @@ def get_posts(db: Session = Depends(get_db)):
     status_code=status.HTTP_201_CREATED,
     response_model=schemas.PostOut
 )
-def create_post(post: schemas.PostCreate, db: Session = Depends(get_db)):
-    new_post = models.Post(**post.model_dump())
+def create_post(
+    post: schemas.PostCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    new_post = models.Post(owner_id=current_user.id, **post.model_dump())
 
     db.add(new_post)
     db.commit()
@@ -34,7 +41,7 @@ def create_post(post: schemas.PostCreate, db: Session = Depends(get_db)):
 
 # GET POST BY ID
 @router.get("/{id}", response_model=schemas.PostOut)
-def get_post(id: int, db: Session = Depends(get_db)):
+def get_post(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     post = db.get(models.Post, id)
 
     if post is None:
@@ -47,8 +54,38 @@ def get_post(id: int, db: Session = Depends(get_db)):
 
 
 # DELETE POST
-@router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_post(id: int, db: Session = Depends(get_db)):
+@router.delete("/{id}", status_code=status.HTTP_200_OK)
+def delete_post(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    post = db.get(models.Post, id)
+
+    if post is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Post not found"
+        )
+    if post.owner_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to perform requested action"
+        )
+    db.delete(post)
+    db.commit()
+
+    return {"detail": "Post deleted successfully"}
+
+
+# UPDATE POST
+@router.put("/{id}", response_model=schemas.PostOut)
+def update_post(
+    id: int,
+    updated: schemas.PostCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
     post = db.get(models.Post, id)
 
     if post is None:
@@ -57,25 +94,10 @@ def delete_post(id: int, db: Session = Depends(get_db)):
             detail="Post not found"
         )
 
-    db.delete(post)
-    db.commit()
-
-    return None
-
-
-# UPDATE POST
-@router.put("/{id}", response_model=schemas.PostOut)
-def update_post(
-    id: int,
-    updated: schemas.PostCreate,
-    db: Session = Depends(get_db)
-):
-    post = db.get(models.Post, id)
-
-    if post is None:
+    if post.owner_id != current_user.id:
         raise HTTPException(
-            status_code=404,
-            detail="Post not found"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to perform requested action"
         )
 
     post.title = updated.title
