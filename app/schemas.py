@@ -30,6 +30,10 @@ class PostOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)#this model_config is used to tell pydantic that the data is coming from the database and not from the request body. It is used in the routers to return the data from the database.
 
 
+class PostWithVotes(PostOut):
+    votes: int = 0
+
+
 
 
 

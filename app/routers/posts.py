@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+
+from sqlalchemy import func, select
+
 from typing import Optional
 
 from .. import models, schemas
@@ -11,11 +13,42 @@ router = APIRouter(tags=['Post'])
 
 
 # GET ALL POSTS
-@router.get("/", response_model=list[schemas.PostOut])
+@router.get("/", response_model=list[schemas.PostWithVotes])
 def get_posts(db: Session = Depends(get_db),current_user: models.User = Depends(get_current_user),limit:int =10,skip:int=0,search:Optional[str]=""):
-    statement = (select(models.Post).where(models.Post.owner_id == current_user.id).limit(limit).offset(skip).filter(models.Post.title.contains(search)))
+
+    statement = (
+        select(models.Post)
+        .where(models.Post.owner_id == current_user.id)
+        .limit(limit)
+        .offset(skip)
+        .filter(models.Post.title.contains(search))
+    )
     
     posts = db.scalars(statement).all()#using scalars to get a list of Post objects from the result of the select statement
+    # statement = (
+    #     select(
+    #         models.Post,
+    #         func.count(models.Votes.post_id).label("votes"),
+    #     )
+    #     .outerjoin(models.Votes, models.Votes.post_id == models.Post.id)
+    #     .where(
+    #         models.Post.owner_id == current_user.id,
+    #         models.Post.title.contains(search),
+    #     )
+    #     .group_by(models.Post.id)
+    #     .limit(limit)
+    #     .offset(skip)
+    # )
+    # results = db.execute(statement).all()
+
+    # return [
+    #     {
+    #         **schemas.PostOut.model_validate(post).model_dump(),
+    #         "votes": votes,
+    #     }
+    #     for post, votes in results
+    # ]
+
     return posts
 
 

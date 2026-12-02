@@ -7,7 +7,7 @@ from .database import Base
 
 
 class Post(Base):
-    __tablename__ = "Social Media"
+    __tablename__ = "posts"
     __table_args__ = {"schema": "public"}
 
     id: Mapped[int] = mapped_column(
@@ -47,6 +47,11 @@ class User(Base):
         nullable=False
     )
 
+    phone_number: Mapped[str] = mapped_column(
+        String,
+        nullable=True
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -58,5 +63,5 @@ class User(Base):
 
 class Votes(Base):
     __tablename__="votes"
-    post_id:Mapped[int]=mapped_column(Integer,ForeignKey("public.Social Media.ID",ondelete="CASCADE"),primary_key=True)
+    post_id:Mapped[int]=mapped_column(Integer,ForeignKey("public.posts.ID",ondelete="CASCADE"),primary_key=True)
     user_id:Mapped[int]=mapped_column(Integer,ForeignKey("users.id",ondelete="CASCADE"),primary_key=True)
