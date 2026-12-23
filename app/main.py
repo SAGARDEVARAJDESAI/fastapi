@@ -19,7 +19,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-)
+)#used to allow cross-origin requests from the specified origins. This is important for frontend-backend communication in web applications.
 
 
 app.include_router(users.router, prefix="/users")
