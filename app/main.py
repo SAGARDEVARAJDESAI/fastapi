@@ -1,11 +1,19 @@
 from fastapi import FastAPI
+from contextlib import asynccontextmanager
 
 from .database import engine, Base
 from . import models
 from .routers import auth, users, posts,votes
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Ensure a fresh deployment database has the tables needed by the API.
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 # origins = [
 #     "https://myfrontend.com",
 #     "http://localhost:3000"
