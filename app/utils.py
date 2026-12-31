@@ -14,18 +14,20 @@ def hash(password: str) -> str:
 
 
 def verify(plain_password: str, hashed_password: str) -> bool:
-
-    return bcrypt.checkpw(
-        plain_password.encode("utf-8"),
-        hashed_password.encode("utf-8")
-    )
+    return verify_password(plain_password, hashed_password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(
-        plain_password.encode("utf-8"),
-        hashed_password.encode("utf-8")
-    )
+    # A malformed or legacy plaintext value in the database is an invalid
+    # credential, not an application error. bcrypt.checkpw raises ValueError
+    # for hashes that do not have a valid bcrypt salt/format.
+    try:
+        return bcrypt.checkpw(
+            plain_password.encode("utf-8"),
+            hashed_password.encode("utf-8"),
+        )
+    except (ValueError, TypeError):
+        return False
 
 
 # hash() converts a plain password into a password hash before saving it.

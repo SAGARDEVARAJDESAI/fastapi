@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import models, schemas, utils
@@ -13,6 +14,16 @@ router = APIRouter(tags=['User'])
 def create_user(user: schemas.UserCreate,
                 db: Session = Depends(get_db)):
 
+    # Give callers a useful response when the email is already registered.
+    existing_user = db.query(models.User).filter(
+        models.User.email == user.email
+    ).first()
+    if existing_user is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A user with this email already exists",
+        )
+
     hashed_password = utils.hash(user.password)
 
     new_user = models.User(
@@ -21,7 +32,20 @@ def create_user(user: schemas.UserCreate,
     )
 
     db.add(new_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # The pre-check can race with another registration, and the session
+        # must be reset after any failed commit before it can be used again.
+        db.rollback()
+        if db.query(models.User).filter(
+            models.User.email == user.email
+        ).first() is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A user with this email already exists",
+            )
+        raise
     db.refresh(new_user)
 
     return new_user
