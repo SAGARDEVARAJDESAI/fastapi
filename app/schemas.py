@@ -1,8 +1,6 @@
 # Purpose: Defines what data your API accepts and what data it returns.
 
-from pydantic import BaseModel, ConfigDict
-from datetime import datetime
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict,EmailStr
 from datetime import datetime
 from typing import Optional, Literal
 
